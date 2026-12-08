@@ -145,7 +145,13 @@ def save_api_key_locally(key: str):
 
 
 def get_saved_api_key() -> str:
-    return os.getenv("GEMINI_API_KEY", "").strip()
+    env_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    try:
+        return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+    except Exception:
+        return ""
 
 
 def extract_chunks_from_pdf(uploaded_file, chunk_size=700, overlap=120):
