@@ -137,19 +137,26 @@ def load_embedding_model():
 
 
 def save_api_key_locally(key: str):
-    """Persist API key in local .env file (excluded from git) so user never re-enters it."""
-    if not ENV_PATH.exists():
-        ENV_PATH.touch()
-    set_key(str(ENV_PATH), "GEMINI_API_KEY", key.strip())
-    os.environ["GEMINI_API_KEY"] = key.strip()
+    """Persist API key in local .env file (excluded from git) and session state."""
+    clean_key = key.strip().strip('"').strip("'")
+    st.session_state["runtime_api_key"] = clean_key
+    try:
+        if not ENV_PATH.exists():
+            ENV_PATH.touch()
+        set_key(str(ENV_PATH), "GEMINI_API_KEY", clean_key)
+    except Exception:
+        pass
+    os.environ["GEMINI_API_KEY"] = clean_key
 
 
 def get_saved_api_key() -> str:
-    env_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if st.session_state.get("runtime_api_key"):
+        return st.session_state["runtime_api_key"].strip().strip('"').strip("'")
+    env_key = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
     if env_key:
         return env_key
     try:
-        return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+        return str(st.secrets.get("GEMINI_API_KEY", "")).strip().strip('"').strip("'")
     except Exception:
         return ""
 
